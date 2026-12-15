@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMS clients</title>
+<meta name="description" content="Envoyer un SMS à ses contacts depuis son téléphone : choisir les contacts, écrire le message, envoyer un par un.">
+<meta name="theme-color" content="#0b5f8f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4fafd,#0a1a24);--card:light-dark(#fff,#10293a);--ink:light-dark(#0b2230,#e8f4fa);
+ --mut:light-dark(#4d6878,#9fbccb);--line:light-dark(#d3e6ef,#21455a);
+ --pool:#0b5f8f;--pool2:light-dark(#1fa3d6,#38b8ea);--acc:#ffcc1a;--ok:light-dark(#137a4b,#4fd18f);--bad:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--pool);color:#fff;padding:22px 16px 56px;position:relative}
+header::after{content:"";position:absolute;inset:auto 0 0;height:36px;background:var(--bg);
+ -webkit-mask:radial-gradient(28px 18px at 50% 0,#0000 98%,#000) 0 0/56px 36px;mask:radial-gradient(28px 18px at 50% 0,#0000 98%,#000) 0 0/56px 36px}
+header div,main{max-width:720px;margin:0 auto}
+h1{font-size:clamp(30px,8vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800}
+header p{margin:0;opacity:.9}
+main{padding:0 16px 120px}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 16px}
+h2{font-size:20px;margin:0 0 4px;display:flex;gap:10px;align-items:center}
+h2 b{background:var(--acc);color:#0b2230;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px;flex:none}
+.hint{color:var(--mut);font-size:14px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.main,.btn.main{background:var(--pool);border-color:var(--pool);color:#fff}
+button.go,.btn.go{background:var(--acc);border-color:var(--acc);color:#0b2230}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--pool2);outline-offset:2px}
+input,textarea{font:inherit;font-size:16px;width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:130px;resize:vertical}
+label.f{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+@media(max-width:520px){.grid2{grid-template-columns:minmax(0,1fr)}}
+ul{list-style:none;margin:12px 0 0;padding:0}
+li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+li .who{flex:1}
+li .who small{display:block;color:var(--mut)}
+li input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--pool)}
+.x{min-height:40px;padding:6px 12px;font-size:14px}
+.tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line)}
+.tag.ok{background:var(--ok);color:#fff}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:14px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--pool)}
+.preview{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:10px;font-size:15px}
+.now{border:2px solid var(--pool2);border-radius:16px;padding:16px;margin-top:12px}
+.now .name{font-size:24px;font-weight:800;line-height:1.1}
+.prog{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin:12px 0}
+.prog i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.note{font-size:14px;color:var(--mut)}
+.msg{font-size:14px;margin-top:8px;min-height:1.4em}
+.msg.err{color:var(--bad)}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600;min-height:32px}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+</head>
+<body>
+<header><div>
+ <h1>SMS clients</h1>
+ <p>Choisissez vos contacts, écrivez un message, puis envoyez-le à chacun depuis votre appli Messages.</p>
+</div></header>
+
+<main>
+<section>
+ <h2><b>1</b>Destinataires</h2>
+ <p class="hint">Les contacts restent sur ce téléphone : rien n'est envoyé sur internet.</p>
+ <div class="row">
+  <button class="main" id="pick" type="button">Choisir dans mes contacts</button>
+  <button id="vcfBtn" type="button">Importer un fichier contacts (.vcf)</button>
+  <input type="file" id="vcf" accept=".vcf,text/vcard,text/x-vcard" multiple hidden>
+ </div>
+ <p class="msg" id="pickMsg"></p>
+ <details>
+  <summary>Ajouter un numéro à la main</summary>
+  <form class="grid2" id="addForm">
+   <div><label class="f" for="nName">Prénom ou nom</label><input id="nName" autocomplete="off"></div>
+   <div><label class="f" for="nTel">Numéro</label><input id="nTel" type="tel" inputmode="tel" required></div>
+   <button type="submit">Ajouter</button>
+  </form>
+ </details>
+ <details>
+  <summary>Sur iPhone : comment exporter ses contacts</summary>
+  <p class="note">Le bouton « Choisir dans mes contacts » marche sur Android avec Chrome. Sur iPhone, ouvrez l'appli Contacts, appuyez longuement sur une liste (ou sélectionnez des contacts), choisissez « Exporter » ou « Partager », puis « Enregistrer dans Fichiers ». Revenez ici et touchez « Importer un fichier contacts ».</p>
+ </details>
+ <div class="bar"><span id="count">Aucun contact</span>
+  <span class="row"><button class="x" id="all" type="button">Tout cocher</button><button class="x" id="none" type="button">Tout décocher</button><button class="x" id="clear" type="button">Vider la liste</button></span></div>
+ <ul id="list"></ul>
+</section>
+
+<section>
+ <h2><b>2</b>Message</h2>
+ <p class="hint">Écrivez <strong>{prenom}</strong> pour mettre le prénom de chaque contact.</p>
+ <div class="row" id="tpls"></div>
+ <label class="f" for="body">Votre message</label>
+ <textarea id="body"></textarea>
+ <label class="chk"><input type="checkbox" id="stop" checked> Ajouter « Répondez STOP pour ne plus recevoir nos SMS »</label>
+ <div class="bar"><span id="chars"></span></div>
+ <div class="preview" id="preview"></div>
+</section>
+
+<section>
+ <h2><b>3</b>Envoi</h2>
+ <p class="hint">Chaque toucher ouvre Messages avec le numéro et le texte déjà remplis : vous n'avez qu'à appuyer sur Envoyer, puis revenir ici pour le suivant.</p>
+ <div class="prog"><i id="progBar"></i></div>
+ <div id="sendBox"></div>
+ <div class="row" style="margin-top:12px"><button class="x" id="reset" type="button">Recommencer l'envoi</button></div>
+</section>
+</main>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'sms-clients-v1';
+const STOP = '\nRépondez STOP pour ne plus recevoir nos SMS.';
+const TPLS = [
+ ['Concours', "Bonjour {prenom}, SOS Piscine 66 organise un concours ! Tentez votre chance sur notre page Facebook et Instagram. Bonne chance !"],
+ ['Entretien', "Bonjour {prenom}, c'est SOS Piscine 66. La saison approche : souhaitez-vous programmer la remise en route de votre piscine ? Répondez à ce SMS pour fixer un rendez-vous."],
+ ['Hivernage', "Bonjour {prenom}, c'est SOS Piscine 66. Pensez à l'hivernage de votre piscine ! Nous avons encore des créneaux disponibles, répondez à ce SMS pour réserver."],
+ ['Merci', "Bonjour {prenom}, merci pour votre confiance ! Toute l'équipe SOS Piscine 66 vous souhaite de bonnes fêtes."]
+];
+
+let st = {contacts: [], body: TPLS[0][1], stop: true, sent: {}};
+try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+const norm = t => {
+ let n = String(t).replace(/[^\d+]/g, '');
+ if (n.startsWith('00')) n = '+' + n.slice(2);
+ if (/^0[1-9]\d{8}$/.test(n)) n = '+33' + n.slice(1);
+ return n;
+};
+const pretty = n => /^\+33\d{9}$/.test(n) ? '0' + n.slice(3).replace(/(\d)(\d{2})(\d{2})(\d{2})(\d{2})/, '$1 $2 $3 $4 $5') : n;
+const first = name => (name || '').trim().split(/\s+/)[0] || '';
+const isMobile = n => /^\+33[67]\d{8}$/.test(n) || !n.startsWith('+33');
+
+function add(list) {
+ let added = 0;
+ for (const {name, tel} of list) {
+  const n = norm(tel);
+  if (n.replace('+', '').length < 8) continue;
+  if (st.contacts.some(c => c.tel === n)) continue;
+  st.contacts.push({name: (name || '').trim(), tel: n, on: true});
+  added++;
+ }
+ save(); render();
+ return added;
+}
+const say = (t, err) => { const m = $('#pickMsg'); m.textContent = t; m.className = 'msg' + (err ? ' err' : ''); };
+
+/* Contact Picker (Android Chrome) */
+$('#pick').addEventListener('click', async () => {
+ if (!('contacts' in navigator && 'ContactsManager' in window)) {
+  say("Votre navigateur ne permet pas d'ouvrir les contacts directement. Utilisez « Importer un fichier contacts » (voir l'aide iPhone ci-dessous) ou ajoutez les numéros à la main.", true);
+  return;
+ }
+ try {
+  const res = await navigator.contacts.select(['name', 'tel'], {multiple: true});
+  const list = [];
+  for (const c of res) for (const t of (c.tel || []).slice(0, 1)) list.push({name: (c.name || [])[0], tel: t});
+  const k = add(list);
+  say(k + ' contact' + (k > 1 ? 's' : '') + ' ajouté' + (k > 1 ? 's' : '') + '.');
+ } catch (e) { say("Sélection annulée.", true); }
+});
+
+/* vCard import */
+$('#vcfBtn').addEventListener('click', () => $('#vcf').click());
+$('#vcf').addEventListener('change', async e => {
+ const list = [];
+ for (const f of e.target.files) {
+  const txt = (await f.text()).replace(/\r?\n[ \t]/g, '');
+  for (const card of txt.split(/BEGIN:VCARD/i).slice(1)) {
+   const fn = (card.match(/^FN[^:]*:(.*)$/im) || [])[1];
+   const nn = (card.match(/^N[;:][^:]*?:?([^;\r\n]*);([^;\r\n]*)/im) || []);
+   const name = fn || [nn[2], nn[1]].filter(Boolean).join(' ');
+   const tels = [...card.matchAll(/^(?:item\d+\.)?TEL([^:]*):(.*)$/gim)];
+   if (!tels.length) continue;
+   const cell = tels.find(t => /cell|mobile|iphone/i.test(t[1])) || tels.find(t => isMobile(norm(t[2]))) || tels[0];
+   list.push({name: name.replace(/\\,/g, ','), tel: cell[2]});
+  }
+ }
+ const k = add(list);
+ say(k ? k + ' contact' + (k > 1 ? 's' : '') + ' importé' + (k > 1 ? 's' : '') + '.' : "Aucun nouveau numéro trouvé dans ce fichier.", !k);
+ e.target.value = '';
+});
+
+$('#addForm').addEventListener('submit', e => {
+ e.preventDefault();
+ if (add([{name: $('#nName').value, tel: $('#nTel').value}])) { $('#nName').value = ''; $('#nTel').value = ''; say('Contact ajouté.'); }
+ else say('Numéro invalide ou déjà dans la liste.', true);
+});
+
+$('#list').addEventListener('change', e => {
+ const i = +e.target.dataset.i; if (isNaN(i)) return;
+ st.contacts[i].on = e.target.checked; save(); render();
+});
+$('#list').addEventListener('click', e => {
+ const i = e.target.dataset.del; if (i === undefined) return;
+ delete st.sent[st.contacts[i].tel]; st.contacts.splice(+i, 1); save(); render();
+});
+$('#all').addEventListener('click', () => { st.contacts.forEach(c => c.on = true); save(); render(); });
+$('#none').addEventListener('click', () => { st.contacts.forEach(c => c.on = false); save(); render(); });
+$('#clear').addEventListener('click', e => {
+ const b = e.currentTarget;
+ if (b.dataset.sure) { st.contacts = []; st.sent = {}; save(); render(); delete b.dataset.sure; b.textContent = 'Vider la liste'; }
+ else { b.dataset.sure = 1; b.textContent = 'Confirmer ?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Vider la liste'; }, 3000); }
+});
+
+/* Message */
+$('#tpls').innerHTML = TPLS.map((t, i) => `<button class="x" type="button" data-t="${i}">${esc(t[0])}</button>`).join('');
+$('#tpls').addEventListener('click', e => { const i = e.target.dataset.t; if (i === undefined) return; st.body = TPLS[i][1]; $('#body').value = st.body; save(); render(); });
+$('#body').value = st.body;
+$('#body').addEventListener('input', e => { st.body = e.target.value; save(); render(); });
+$('#stop').checked = st.stop;
+$('#stop').addEventListener('change', e => { st.stop = e.target.checked; save(); render(); });
+
+const text = c => (st.body.replace(/\{prenom\}/gi, first(c && c.name)).replace(/ ,/g, ',').replace(/Bonjour ,/g, 'Bonjour,') + (st.stop ? STOP : '')).trim();
+const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const smsUrl = c => 'sms:' + c.tel + (ios ? '&' : '?') + 'body=' + encodeURIComponent(text(c));
+
+function segs(t) {
+ const gsm = /^[\n\r @£$¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ!"#¤%&'()*+,\-./0-9:;<=>?¡A-ZÄÖÑÜ§¿a-zäöñüà^{}\\[~\]|€]*$/.test(t);
+ const one = gsm ? 160 : 70, many = gsm ? 153 : 67;
+ return t.length <= one ? 1 : Math.ceil(t.length / many);
+}
+
+/* Sending */
+$('#sendBox').addEventListener('click', e => {
+ const a = e.target.closest('[data-send]'); if (!a) return;
+ st.sent[a.dataset.send] = Date.now(); save();
+ setTimeout(render, 400);
+});
+$('#sendBox').addEventListener('click', e => {
+ const s = e.target.closest('[data-skip]'); if (!s) return;
+ st.sent[s.dataset.skip] = -1; save(); render();
+});
+$('#reset').addEventListener('click', () => { st.sent = {}; save(); render(); });
+
+function render() {
+ const cs = st.contacts, on = cs.filter(c => c.on);
+ $('#count').textContent = cs.length ? `${on.length} sélectionné${on.length > 1 ? 's' : ''} sur ${cs.length}` : 'Aucun contact';
+ $('#list').innerHTML = cs.map((c, i) => `<li>
+  <input type="checkbox" data-i="${i}" ${c.on ? 'checked' : ''} aria-label="Envoyer à ${esc(c.name || c.tel)}">
+  <span class="who">${esc(c.name || 'Sans nom')}<small>${esc(pretty(c.tel))}${isMobile(c.tel) ? '' : ' · fixe ?'}</small></span>
+  ${st.sent[c.tel] > 0 ? '<span class="tag ok">Envoyé</span>' : ''}
+  <button class="x" type="button" data-del="${i}" aria-label="Retirer ${esc(c.name || c.tel)}">Retirer</button></li>`).join('');
+
+ const sample = on[0] || {name: 'Marie'};
+ const t = text(sample);
+ $('#preview').textContent = t || 'Votre message apparaîtra ici.';
+ const n = segs(t);
+ $('#chars').textContent = `${t.length} caractères · ${n} SMS par contact` + (n > 1 ? ' (un message plus court coûte moins sur certains forfaits)' : '');
+
+ const done = on.filter(c => st.sent[c.tel]).length;
+ $('#progBar').style.width = on.length ? (done / on.length * 100) + '%' : 0;
+ const next = on.find(c => !st.sent[c.tel]);
+ const box = $('#sendBox');
+ if (!on.length) box.innerHTML = '<p class="note">Cochez au moins un contact à l\'étape 1.</p>';
+ else if (!st.body.trim()) box.innerHTML = '<p class="note">Écrivez votre message à l\'étape 2.</p>';
+ else if (!next) box.innerHTML = `<p><strong>Terminé :</strong> ${done} contact${done > 1 ? 's' : ''} traité${done > 1 ? 's' : ''}.</p>`;
+ else box.innerHTML = `<p class="note">${done} sur ${on.length} traités</p>
+  <div class="now"><div class="name">${esc(next.name || 'Sans nom')}</div><div class="note">${esc(pretty(next.tel))}</div>
+  <div class="row" style="margin-top:12px"><a class="btn go" href="${esc(smsUrl(next))}" data-send="${esc(next.tel)}">Ouvrir le SMS pour ${esc(first(next.name) || 'ce contact')}</a>
+  <button type="button" data-skip="${esc(next.tel)}">Passer</button></div></div>`;
+}
+render();
+}
+</script>
+</body>
+</html>
