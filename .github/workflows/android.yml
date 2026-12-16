@@ -1,0 +1,39 @@
+name: Application Android SMS
+
+on:
+  push:
+    branches: [main, claude/gallant-feynman-ea70tg]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Construire l'appli
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk sms-clients.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sms-clients
+          path: sms-clients.apk
+      - name: Publier le fichier à télécharger
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete app-sms --yes --cleanup-tag || true
+          gh release create app-sms sms-clients.apk --target "$GITHUB_SHA" \
+            --title "Application SMS clients" \
+            --notes "Ouvrez ce lien sur votre téléphone Android et touchez sms-clients.apk pour installer l'appli."

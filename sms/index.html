@@ -248,7 +248,7 @@ function render() {
  $('#list').innerHTML = cs.map((c, i) => `<li>
   <input type="checkbox" data-i="${i}" ${c.on ? 'checked' : ''} aria-label="Envoyer à ${esc(c.name || c.tel)}">
   <span class="who">${esc(c.name || 'Sans nom')}<small>${esc(pretty(c.tel))}${isMobile(c.tel) ? '' : ' · fixe ?'}</small></span>
-  ${st.sent[c.tel] > 0 ? '<span class="tag ok">Envoyé</span>' : ''}
+  ${st.sent[c.tel] > 0 ? '<span class="tag ok">Ouvert dans Messages</span>' : ''}
   <button class="x" type="button" data-del="${i}" aria-label="Retirer ${esc(c.name || c.tel)}">Retirer</button></li>`).join('');
 
  const sample = on[0] || {name: 'Marie'};
